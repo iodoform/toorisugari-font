@@ -2,9 +2,9 @@
   "domain": "toorisugarifont.iodoform.net",
   "github": { "owner": "iodoform", "repo": "toorisugari-font" },
   "cloudflare": {
-    "databaseId": "",
-    "accessTeamDomain": "",
-    "accessAud": ""
+    "databaseId": "73d2347e-84bd-4614-8609-3315348757a1",
+    "accessTeamDomain": "iodoform.cloudflareaccess.com",
+    "accessAud": "5d89dae8ed40d4d83aba2bb46faa752c72c61a14a1eee82e9f5cb04aec7d73f2"
   },
   "strokeWidth": 46,
   "limits": {
