@@ -1,0 +1,17 @@
+{
+  "domain": "toorisugarifont.iodoform.net",
+  "github": { "owner": "iodoform", "repo": "toorisugari-font" },
+  "cloudflare": {
+    "databaseId": "",
+    "accessTeamDomain": "",
+    "accessAud": ""
+  },
+  "strokeWidth": 46,
+  "limits": {
+    "sessionPostsPerMinute": 20,
+    "ipPostsPerMinute": 100,
+    "banHours": 24,
+    "ipRetentionDays": 7,
+    "browserKeepHours": 24
+  }
+}

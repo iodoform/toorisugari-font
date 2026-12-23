@@ -1,0 +1,28 @@
+name: フォントを公開する
+
+# Cloudflareの定期実行から起動される。手動でも実行できる
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run release
+        env:
+          BUILD_TOKEN: ${{ secrets.BUILD_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
