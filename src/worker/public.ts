@@ -2,6 +2,7 @@
 import { CHARACTERS } from "../generated/characters.ts";
 import { charToCode, codeToChar, validateStrokes } from "../shared/types.ts";
 import { bearer, config, type Env, HttpError, json, ORIGIN, readJson, sha256 } from "./env.ts";
+import { versionOf } from "./release.ts";
 
 const known = new Set(CHARACTERS);
 const HOUR = 3_600_000;
@@ -28,11 +29,13 @@ const codeParam = (code: string) => {
   return code;
 };
 
+const latestRelease = (env: Env) => env.DB.prepare(
+  "SELECT version, cutoff FROM releases WHERE built_at IS NOT NULL ORDER BY version DESC LIMIT 1",
+).first<{ version: string; cutoff: number }>();
+
 /** 登録済みの文字と、投稿済みでリリース待ちの文字 */
 export async function listCharacters(env: Env): Promise<Response> {
-  const latest = await env.DB.prepare(
-    "SELECT version, cutoff FROM releases WHERE built_at IS NOT NULL ORDER BY version DESC LIMIT 1",
-  ).first<{ version: string; cutoff: number }>();
+  const latest = await latestRelease(env);
   const [registered, waiting] = await env.DB.batch<{ code: string }>([
     env.DB.prepare(`SELECT g.code FROM release_glyphs g JOIN submissions s ON s.id = g.submission_id
       WHERE g.version = ? AND s.deleted_at IS NULL`).bind(latest?.version ?? ""),
@@ -45,15 +48,36 @@ export async function listCharacters(env: Env): Promise<Response> {
   });
 }
 
-/** その文字で採用された字の履歴（新しい順） */
+/** まだリリースに入っていない字。文字ごとに最後の投稿だけを返す */
+export async function waitingGlyphs(env: Env): Promise<Response> {
+  const latest = await latestRelease(env);
+  const { results } = await env.DB.prepare(
+    `SELECT s.code, s.strokes FROM (
+       SELECT id, ROW_NUMBER() OVER (PARTITION BY code ORDER BY created_at DESC, id DESC) AS n
+       FROM submissions WHERE created_at >= ? AND deleted_at IS NULL) w
+     JOIN submissions s ON s.id = w.id WHERE w.n = 1 ORDER BY s.created_at DESC LIMIT 500`,
+  ).bind(latest?.cutoff ?? 0).all<{ code: string; strokes: string }>();
+  // 無料枠のCPU時間に収めるため、保存済みのJSONを解釈せずそのままつなぐ
+  const glyphs = results.map((r) => `{"code":"${r.code}","strokes":${r.strokes}}`).join(",");
+  return new Response(`{"glyphs":[${glyphs}]}`, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+}
+
+/** その文字で採用された字の履歴（新しい順）。先頭に、リリース待ちの字があれば加える */
 export async function characterHistory(env: Env, code: string): Promise<Response> {
+  const latest = await latestRelease(env);
+  const waiting = await env.DB.prepare(
+    `SELECT id, strokes, created_at FROM submissions WHERE code = ? AND created_at >= ? AND deleted_at IS NULL
+     ORDER BY created_at DESC, id DESC LIMIT 1`,
+  ).bind(codeParam(code), latest?.cutoff ?? 0).first<{ id: string; strokes: string; created_at: number }>();
   const { results } = await env.DB.prepare(
     `SELECT s.id, s.strokes, MIN(g.version) AS version
      FROM release_glyphs g JOIN submissions s ON s.id = g.submission_id
      WHERE g.code = ? AND s.deleted_at IS NULL
      GROUP BY s.id ORDER BY version DESC LIMIT 100`,
   ).bind(codeParam(code)).all<{ id: string; strokes: string; version: string }>();
-  return json({ history: results.map((r) => ({ id: r.id, version: r.version, strokes: JSON.parse(r.strokes) })) });
+  const history = results.map((r) => ({ id: r.id, version: r.version, strokes: JSON.parse(r.strokes) }));
+  if (waiting) history.unshift({ id: waiting.id, version: versionOf(waiting.created_at), strokes: JSON.parse(waiting.strokes) });
+  return json({ history });
 }
 
 export async function submit(request: Request, env: Env): Promise<Response> {

@@ -1,17 +1,20 @@
-import { charToCode, type CharacterInfo } from "../src/shared/types.ts";
+import { charToCode, codeToChar, type CharacterInfo, type Stroke } from "../src/shared/types.ts";
 import { $, api, el, loadCharacters, loadLatestFont, ownFont, ownGlyphs, useFont } from "./common.ts";
 
 const TITLE = "通りすがりフォント";
-const [characters, status, font] = await Promise.all([
+const [characters, status, today, font] = await Promise.all([
   loadCharacters(),
   api<{ registered: string[]; waiting: string[] }>("/api/characters").catch(() => ({ registered: [], waiting: [] })),
+  api<{ glyphs: { code: string; strokes: Stroke[] }[] }>("/api/waiting").catch(() => ({ glyphs: [] })),
   loadLatestFont().catch(() => null),
 ]);
-const registered = new Set(status.registered), waiting = new Set(status.waiting);
+const live = today.glyphs.map((g) => ({ id: "", char: codeToChar(g.code), strokes: g.strokes, createdAt: 0 }));
+// リリース前の字も、一覧とタイトルにはすぐ出すので、登録済みとして扱う
+const registered = new Set([...status.registered, ...today.glyphs.map((g) => g.code)]), waiting = new Set(status.waiting);
 $("download").hidden = !font;
 
 const own = ownGlyphs().filter((g) => TITLE.includes(g.char));
-await Promise.all([useFont("Toorisugari", font), own.length ? useFont("Mine", ownFont(own, characters)) : null]);
+await Promise.all([useFont("Toorisugari", font), live.length ? useFont("Live", ownFont(live, characters)) : null, own.length ? useFont("Mine", ownFont(own, characters)) : null]);
 
 const search = $<HTMLInputElement>("search"), filter = $<HTMLSelectElement>("filter");
 const isRegistered = (c: CharacterInfo) => registered.has(charToCode(c.char));

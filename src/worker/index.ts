@@ -1,6 +1,6 @@
 import { admin } from "./admin.ts";
 import { type Env, HttpError, json } from "./env.ts";
-import { characterHistory, getSubmission, latestFont, listCharacters, listReleases, report, submit } from "./public.ts";
+import { characterHistory, getSubmission, latestFont, listCharacters, listReleases, report, submit, waitingGlyphs } from "./public.ts";
 import { closeDay, internal, retryPending } from "./release.ts";
 
 async function route(request: Request, env: Env): Promise<Response> {
@@ -12,6 +12,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (rest.length === 0) {
     switch (`${request.method} ${resource}${id ? "/:id" : ""}`) {
       case "GET characters": return listCharacters(env);
+      case "GET waiting": return waitingGlyphs(env);
       case "GET characters/:id": return characterHistory(env, id);
       case "POST submissions": return submit(request, env);
       case "GET submissions/:id": return getSubmission(env, id);
