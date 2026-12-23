@@ -124,13 +124,15 @@ export function buildFont(input: FontGlyph[], options: FontOptions): Uint8Array 
 
   tables.cmap = encodeCmap([...cmap].sort((a, b) => a[0] - b[0]));
 
+  // 行の高さは常に1文字分（typoの値を使う印を付ける）。「y」などマスの外に出る字がWindowsで
+  // 切れないよう、描画範囲を表すwinの値だけを実際の字に合わせて広げる
   const codes = [...cmap.keys()].sort((a, b) => a - b);
   tables["OS/2"] = new Writer().u16(4).i16(EM).u16(400).u16(5).u16(0)
     .i16(650).i16(600).i16(0).i16(75).i16(650).i16(600).i16(0).i16(350).i16(50).i16(280).i16(0)
     .raw([3, 0, 5, 9, 0, 0, 0, 0, 0, 0])
-    .u32(0b11).u32((1 << 16) | (1 << 17) | (1 << 27)).u32(0).u32(0).tag("NONE").u16(0x40)
+    .u32(0b11).u32((1 << 16) | (1 << 17) | (1 << 27)).u32(0).u32(0).tag("NONE").u16(0xc0)
     .u16(Math.min(codes[0], 0xffff)).u16(Math.min(codes[codes.length - 1], 0xffff))
-    .i16(ASCENT).i16(DESCENT).i16(0).u16(ASCENT).u16(-DESCENT)
+    .i16(ASCENT).i16(DESCENT).i16(0).u16(Math.max(ASCENT, yMax)).u16(Math.max(-DESCENT, -yMin))
     .u32(1 | (1 << 17)).u32(0).i16(500).i16(740).u16(0).u16(0x20).u16(1).done();
 
   const ps = family.replace(/\s/g, "");

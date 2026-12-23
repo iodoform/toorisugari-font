@@ -48,6 +48,21 @@ describe("文字一覧", () => {
   });
 });
 
+it("下にはみ出す字も、行の高さを変えずに入る", () => {
+  const tail: Stroke[] = [[[500, 400], [400, 1190]]];
+  expect(validateStrokes(tail)).toBeTruthy();
+  expect(validateStrokes(tail, [0, 200])).toBeNull();
+  expect(validateStrokes([[[500, -100]]], [120, 0])).toBeNull();
+  const font = buildFont([glyph([0x79], tail)], { version: "test" });
+  const v = new DataView(font.buffer as ArrayBuffer);
+  const table = (tag: string) => { for (let i = 0; ; i++) { const r = 12 + i * 16; if (String.fromCharCode(...font.slice(r, r + 4)) === tag) return v.getUint32(r + 8); } };
+  const os2 = table("OS/2"), hhea = table("hhea");
+  expect([v.getInt16(hhea + 4), v.getInt16(hhea + 6), v.getInt16(os2 + 68), v.getInt16(os2 + 70)]).toEqual([880, -120, 880, -120]);
+  expect(v.getUint16(os2 + 76)).toBeGreaterThan(320);
+  expect(v.getUint16(os2 + 62) & 0x80).toBeTruthy();
+  expect(readFont(font.buffer as ArrayBuffer)).toEqual([glyph([0x79], tail)]);
+});
+
 it("おかしな投稿を断る", () => {
   expect(validateStrokes(cross)).toBeNull();
   for (const bad of [[], null, [[]], [[[1, 2, 3]]], [[[0, 1001]]], [[[0.5, 1]]], [[["1", 2]]], Array(301).fill([[1, 1]])]) expect(validateStrokes(bad)).toBeTruthy();

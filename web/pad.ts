@@ -1,17 +1,18 @@
-import type { Point, Stroke } from "../src/shared/types.ts";
+import { type Area, type Point, SQUARE, type Stroke } from "../src/shared/types.ts";
 
 /** マウス・タッチ・ペンで線を書く欄 */
-export function createPad(canvas: HTMLCanvasElement, width: () => number, onChange: () => void) {
+export function createPad(canvas: HTMLCanvasElement, width: () => number, onChange: () => void, [top, bottom]: Area = SQUARE) {
   const ctx = canvas.getContext("2d")!;
   const strokes: Stroke[] = [];
   let current: Stroke | null = null, pointer = -1;
 
   const draw = () => {
     const size = Math.round(canvas.clientWidth * devicePixelRatio);
-    if (canvas.width !== size) canvas.width = canvas.height = size;
+    const height = Math.round((size * (1000 + top + bottom)) / 1000);
+    if (canvas.width !== size || canvas.height !== height) { canvas.width = size; canvas.height = height; }
     const k = size / 1000;
-    ctx.setTransform(k, 0, 0, k, 0, 0);
-    ctx.clearRect(0, 0, 1000, 1000);
+    ctx.setTransform(k, 0, 0, k, 0, top * k);
+    ctx.clearRect(0, -top, 1000, 1000 + top + bottom);
     ctx.lineWidth = width();
     ctx.lineCap = ctx.lineJoin = "round";
     ctx.strokeStyle = "#000";
@@ -27,8 +28,8 @@ export function createPad(canvas: HTMLCanvasElement, width: () => number, onChan
 
   const at = (e: PointerEvent): Point => {
     const r = canvas.getBoundingClientRect();
-    const f = (v: number, size: number) => Math.min(1000, Math.max(0, Math.round((v / size) * 1000)));
-    return [f(e.clientX - r.left, r.width), f(e.clientY - r.top, r.height)];
+    const f = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round((v / r.width) * 1000)));
+    return [f(e.clientX - r.left, 0, 1000), f(e.clientY - r.top - (top * r.width) / 1000, -top, 1000 + bottom)];
   };
   canvas.addEventListener("pointerdown", (e) => {
     if (current || e.button !== 0) return;

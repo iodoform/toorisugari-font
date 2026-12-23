@@ -1,5 +1,5 @@
 /** サイトと筐体が使うAPI */
-import { CHARACTERS } from "../generated/characters.ts";
+import { AREAS, CHARACTERS } from "../generated/characters.ts";
 import { charToCode, codeToChar, validateStrokes } from "../shared/types.ts";
 import { bearer, config, type Env, HttpError, json, ORIGIN, readJson, sha256 } from "./env.ts";
 import { versionOf } from "./release.ts";
@@ -100,7 +100,7 @@ export async function submit(request: Request, env: Env): Promise<Response> {
   const char = body.character;
   if (typeof char !== "string" || !known.has(char)) throw new HttpError(400, "対象の文字ではありません");
   if (body.cc0Agreed !== true) throw new HttpError(400, "CC0での公開への同意が必要です");
-  const problem = validateStrokes(body.strokes);
+  const problem = validateStrokes(body.strokes, AREAS[char]);
   if (problem) throw new HttpError(400, problem);
 
   const id = crypto.randomUUID();

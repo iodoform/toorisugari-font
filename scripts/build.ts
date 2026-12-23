@@ -7,7 +7,10 @@ import type { CharacterInfo } from "../src/shared/types.ts";
 const characters: CharacterInfo[] = JSON.parse(readFileSync("data/characters.json", "utf8"));
 mkdirSync("src/generated", { recursive: true });
 writeFileSync("src/generated/characters.ts",
-  `// scripts/build.ts が data/characters.json から作る\nexport const CHARACTERS = ${JSON.stringify(characters.map((c) => c.char).join(""))};\n`);
+  `// scripts/build.ts が data/characters.json から作る\nimport type { Area } from "../shared/types.ts";\n`
+  + `export const CHARACTERS = ${JSON.stringify(characters.map((c) => c.char).join(""))};\n`
+  + `/** 書く欄が上下に広い文字 */\nexport const AREAS: Record<string, Area> = ${JSON.stringify(Object.fromEntries(
+    characters.filter((c) => c.top || c.bottom).map((c) => [c.char, [c.top ?? 0, c.bottom ?? 0]])))};\n`);
 
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/fonts/files", { recursive: true });

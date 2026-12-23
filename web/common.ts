@@ -1,7 +1,8 @@
 import config from "../site.config.json";
 import { buildFont, encodeGlyph, type FontGlyph } from "../src/shared/font.ts";
 import { contoursToSvgPath, strokesToContours } from "../src/shared/outline.ts";
-import type { CharacterInfo, Stroke } from "../src/shared/types.ts";
+import { AREAS } from "../src/generated/characters.ts";
+import { type CharacterInfo, SQUARE, type Stroke } from "../src/shared/types.ts";
 
 export { config };
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -57,10 +58,11 @@ export function toFontGlyphs(own: OwnGlyph[], characters: CharacterInfo[]): Font
 export const ownFont = (own: OwnGlyph[], characters: CharacterInfo[]) =>
   buildFont(toFontGlyphs(own, characters), { version: "own" });
 
-export function strokesSvg(strokes: Stroke[], label: string): SVGSVGElement {
+export function strokesSvg(char: string, strokes: Stroke[], label = char): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
-  svg.setAttribute("viewBox", "0 0 1000 1000");
+  const [top, bottom] = AREAS[char] ?? SQUARE;
+  svg.setAttribute("viewBox", `0 ${-top} 1000 ${1000 + top + bottom}`);
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", label);
   path.setAttribute("d", contoursToSvgPath(strokesToContours(strokes, config.strokeWidth)));

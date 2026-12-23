@@ -145,6 +145,7 @@ Content-Type: application/json
 ```
 
 - 座標はマスを1000×1000とした整数で、左上が原点です。
+- 「y」のように上下にはみ出す文字では、縦の範囲が広がります。`/characters.json` の `top` と `bottom` がその量で、縦の座標は `-top` から `1000 + bottom` までです。
 - 線は300本、点は合計6,000個までです。
 - 応答の `downloadUrl` をQRコードにして表示します。
 

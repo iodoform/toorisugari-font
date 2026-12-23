@@ -23,7 +23,7 @@ const empty = (id: string, items: HTMLElement[], text = "ありません") => $(
 
 async function refresh() {
   const o = await api<Overview>("/api/admin/overview");
-  empty("reports", o.reports.map((r) => el("li", {}, strokesSvg(r.strokes, r.char), el("small", {}, `「${r.char}」 ${r.count}件`),
+  empty("reports", o.reports.map((r) => el("li", {}, strokesSvg(r.char, r.strokes), el("small", {}, `「${r.char}」 ${r.count}件`),
     button("履歴を見る", () => showHistory(r.char)), button("問題なし", () => api("/api/admin/dismiss-report", { body: { submissionId: r.id } })))));
   empty("bans", o.bans.map((b) => el("li", {}, `${b.ip}　${b.reason}　${time(b.endsAt)}まで`, button("解除", () => api("/api/admin/unban", { body: { ip: b.ip } })))));
   empty("releases", o.releases.map((r) => el("li", {}, `${r.version}　${r.glyphs}字`, r.status === "published" ? "公開済み" : r.builtAt ? "作り直し待ち" : "作成待ち")));
@@ -46,7 +46,7 @@ async function showHistory(char: string) {
   const alive = history.filter((h) => !h.deletedAt);
   $("clear").hidden = alive.length === 0;
   empty("history", history.map((h) => {
-    const li = el("li", {}, strokesSvg(h.strokes, char), el("small", {}, time(h.createdAt)), el("small", {}, h.source === "site" ? h.ip ?? "" : "筐体"));
+    const li = el("li", {}, strokesSvg(char, h.strokes), el("small", {}, time(h.createdAt)), el("small", {}, h.source === "site" ? h.ip ?? "" : "筐体"));
     if (h.deletedAt) { li.style.opacity = ".4"; li.append(el("small", {}, "削除済み")); }
     else if (h !== alive[0]) li.append(button("ここまで戻す", () => rollback(char, h.id, `この字より後の「${char}」の投稿を、すべて削除しますか？`)));
     else li.append(el("small", {}, "最新"));

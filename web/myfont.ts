@@ -15,7 +15,7 @@ if (id) {
 }
 
 $("lead").textContent = own.length ? "最新のフォントに、次の字を入れてダウンロードできます。" : "まだ自分の字がありません。文字を選んで書くと、ここに入ります。";
-$("mine").append(...own.map((g) => el("li", {}, strokesSvg(g.strokes, g.char))));
+$("mine").append(...own.map((g) => el("li", {}, strokesSvg(g.char, g.strokes))));
 
 const button = $<HTMLButtonElement>("download");
 button.disabled = own.length === 0;
