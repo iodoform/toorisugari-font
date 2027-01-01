@@ -2,7 +2,7 @@ import config from "../site.config.json";
 import { encodeGlyph, type FontGlyph } from "../src/shared/font.ts";
 import { contoursToSvgPath, strokesToContours } from "../src/shared/outline.ts";
 import { AREAS } from "../src/generated/characters.ts";
-import { type CharacterInfo, SQUARE, type Stroke } from "../src/shared/types.ts";
+import { type CharacterInfo, codeToChar, SQUARE, type Stroke } from "../src/shared/types.ts";
 
 export { config };
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -23,9 +23,18 @@ export async function loadLatestFont(): Promise<ArrayBuffer | null> {
   return res.ok ? res.arrayBuffer() : null;
 }
 
+/** まだリリースに入っていない、当日の字 */
+export async function loadToday(): Promise<Pick<OwnGlyph, "char" | "strokes">[]> {
+  const { glyphs } = await api<{ glyphs: { code: string; strokes: Stroke[] }[] }>("/api/waiting");
+  return glyphs.map((g) => ({ char: codeToChar(g.code), strokes: g.strokes }));
+}
+
+/** 同じ名前の書体がすでにあれば、入れ替える */
 export async function useFont(name: string, data: ArrayBuffer | Uint8Array | null) {
   if (!data) return;
-  document.fonts.add(await new FontFace(name, data as BufferSource).load());
+  const face = await new FontFace(name, data as BufferSource).load();
+  for (const old of [...document.fonts]) if (old.family === name) document.fonts.delete(old);
+  document.fonts.add(face);
 }
 
 /** 自分が書いた字（または筐体のQRコードから受け取った字） */

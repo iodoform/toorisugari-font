@@ -38,7 +38,7 @@ button.text { color: var(--quiet); background: none; border: 0; padding: 4px; mi
 .cell:hover { background: var(--hover); }
 .cell:focus-visible { outline-offset: -2px; }
 
-.words { font-size: 1.75rem; line-height: 1.6; margin: 24px 0; }
+.words { font-family: "Mine", "Live", "Toorisugari", "Noto Serif JP", serif; font-size: 1.75rem; line-height: 1.6; margin: 24px 0; }
 .words span { margin-right: 1em; white-space: nowrap; }
 .pad { position: relative; width: min(100%, 440px); aspect-ratio: 1; border: 1px solid #9c9c9c; margin: 24px 0 16px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .guide { fill: none; stroke: #c4c4c4; stroke-width: 1px; vector-effect: non-scaling-stroke; }

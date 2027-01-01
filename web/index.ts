@@ -1,8 +1,8 @@
-import { charToCode, codeToChar, type CharacterInfo, type Stroke } from "../src/shared/types.ts";
-import { $, api, el, loadCharacters, loadLatestFont, ownFont, ownGlyphs, useFont } from "./common.ts";
+import { charToCode, type CharacterInfo } from "../src/shared/types.ts";
+import { $, api, el, loadCharacters, loadLatestFont, loadToday, ownFont, ownGlyphs, useFont } from "./common.ts";
 
 const TITLE = "通りすがりフォント";
-const fontData = loadLatestFont(), todayData = api<{ glyphs: { code: string; strokes: Stroke[] }[] }>("/api/waiting");
+const fontData = loadLatestFont(), todayData = loadToday();
 fontData.catch(() => {}); // 失敗は、下で使うときに扱う
 todayData.catch(() => {});
 const [characters, status] = await Promise.all([
@@ -71,10 +71,10 @@ async function showLatest() {
 }
 
 async function showToday() {
-  const { glyphs } = await todayData;
+  const glyphs = await todayData;
   if (!glyphs.length) return;
-  await useFont("Live", await ownFont(glyphs.map((g) => ({ char: codeToChar(g.code), strokes: g.strokes })), characters));
-  show(glyphs.map((g) => g.code));
+  await useFont("Live", await ownFont(glyphs, characters));
+  show(glyphs.map((g) => charToCode(g.char)));
 }
 
 async function showMine() {

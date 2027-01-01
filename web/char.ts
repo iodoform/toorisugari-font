@@ -1,11 +1,12 @@
 import { AREAS } from "../src/generated/characters.ts";
 import { codeToChar, SQUARE, type Stroke } from "../src/shared/types.ts";
-import { $, api, config, el, loadCharacters, loadLatestFont, saveOwnGlyph, strokesSvg, useFont, versionLabel } from "./common.ts";
+import { $, api, config, el, loadCharacters, loadLatestFont, loadToday, ownFont, saveOwnGlyph, strokesSvg, useFont, versionLabel } from "./common.ts";
 import { createPad } from "./pad.ts";
 
 const code = new URLSearchParams(location.search).get("c") ?? "";
 const message = (text: string) => { $("message").textContent = text; };
-const info = (await loadCharacters()).find((c) => /^[0-9A-F]{4,5}$/.test(code) && c.char === codeToChar(code));
+const characters = await loadCharacters();
+const info = characters.find((c) => /^[0-9A-F]{4,5}$/.test(code) && c.char === codeToChar(code));
 
 if (!info) {
   $("pad").hidden = $("send").hidden = true;
@@ -14,7 +15,8 @@ if (!info) {
   const { char } = info;
   document.title = `${char}｜通りすがりフォント`;
   $("name").textContent = `「${char}」を書く`;
-  $("words").append(...(info.name ? [info.name] : info.words).map((w) => el("span", {}, w)));
+  const words = info.name ? [info.name] : info.words;
+  $("words").append(...words.map((w) => el("span", {}, w)));
   $("sample").textContent = char;
   // 「y」のようにマスからはみ出す文字は、書く欄を上下に広げ、元のマスの端に線を引く
   const area = AREAS[char] ?? SQUARE, [top, bottom] = area, height = 1000 + top + bottom;
@@ -23,6 +25,13 @@ if (!info) {
   $("guide-v").setAttribute("d", `M500 ${-top}V${1000 + bottom}M0 500H1000`);
   $("guide-edge").setAttribute("d", `${top ? "M0 0H1000" : ""}${bottom ? "M0 1000H1000" : ""}`);
   loadLatestFont().then((f) => useFont("Toorisugari", f)).catch(() => {});
+  // 単語例に出てくる字だけを変換する
+  const used = new Set(words.join(""));
+  const inWords = new Set(characters.filter((c) => c.codes.some((n) => used.has(String.fromCodePoint(n)))).map((c) => c.char));
+  loadToday().then(async (today) => {
+    const glyphs = today.filter((g) => inWords.has(g.char));
+    if (glyphs.length) await useFont("Live", await ownFont(glyphs, characters));
+  }).catch(() => {});
 
   const send = $<HTMLButtonElement>("send");
   const pad = createPad($<HTMLCanvasElement>("canvas"), () => config.strokeWidth, () => { send.disabled = false; }, area);
@@ -38,6 +47,7 @@ if (!info) {
     try {
       const { id, createdAt } = await api<{ id: string; createdAt: number }>("/api/submissions", { body: { character: char, strokes, cc0Agreed: true } });
       saveOwnGlyph({ id, char, strokes, createdAt });
+      ownFont([{ char, strokes }], characters).then((f) => useFont("Mine", f)).catch(() => {});
       message("");
       done.showModal();
     } catch (e) {
