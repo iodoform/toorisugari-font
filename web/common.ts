@@ -1,5 +1,5 @@
 import config from "../site.config.json";
-import { buildFont, encodeGlyph, type FontGlyph } from "../src/shared/font.ts";
+import { encodeGlyph, type FontGlyph } from "../src/shared/font.ts";
 import { contoursToSvgPath, strokesToContours } from "../src/shared/outline.ts";
 import { AREAS } from "../src/generated/characters.ts";
 import { type CharacterInfo, SQUARE, type Stroke } from "../src/shared/types.ts";
@@ -55,8 +55,16 @@ export function toFontGlyphs(own: OwnGlyph[], characters: CharacterInfo[]): Font
     .map((g) => ({ codes: codes.get(g.char)!, data: encodeGlyph(strokesToContours(g.strokes, config.strokeWidth)) }));
 }
 
-export const ownFont = (own: OwnGlyph[], characters: CharacterInfo[]) =>
-  buildFont(toFontGlyphs(own, characters), { version: "own" });
+/** 画面に表示するためのフォントを、別スレッドで作る */
+export function ownFont(own: Pick<OwnGlyph, "char" | "strokes">[], characters: CharacterInfo[]): Promise<Uint8Array> {
+  const codes = new Map(characters.map((c) => [c.char, c.codes]));
+  const worker = new Worker("/font-worker.js", { type: "module" });
+  return new Promise<Uint8Array>((resolve, reject) => {
+    worker.onmessage = (e) => resolve(e.data);
+    worker.onerror = () => reject(new Error("フォントを作れませんでした"));
+    worker.postMessage(own.filter((g) => codes.has(g.char)).map((g) => ({ codes: codes.get(g.char)!, strokes: g.strokes })));
+  }).finally(() => worker.terminate());
+}
 
 export function strokesSvg(char: string, strokes: Stroke[], label = char): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";

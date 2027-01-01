@@ -14,6 +14,14 @@ describe("輪郭", () => {
     const ring: Stroke[] = [Array.from({ length: 41 }, (_, i) => [Math.round(500 + 300 * Math.cos(i * Math.PI / 20)), Math.round(500 + 300 * Math.sin(i * Math.PI / 20))])];
     expect(strokesToContours(ring, 46)).toHaveLength(2);
   });
+  it("点を間引いても、線の太さと曲がりが保たれる", () => {
+    const arc: Stroke = Array.from({ length: 200 }, (_, i) => [Math.round(500 + 300 * Math.cos(i * Math.PI / 199)), Math.round(500 + 300 * Math.sin(i * Math.PI / 199))]);
+    for (const p of strokesToContours([arc], 46).flat()) {
+      const y = 880 - p.y;
+      const d = y >= 500 ? Math.abs(Math.hypot(p.x - 500, y - 500) - 300) : Math.min(Math.hypot(p.x - 200, y - 500), Math.hypot(p.x - 800, y - 500));
+      expect(Math.abs(d - 23)).toBeLessThan(3);
+    }
+  });
   it("点だけでも丸になる", () => expect(contoursToSvgPath(strokesToContours([[[500, 500]]], 46))).toMatch(/^M.*Z$/));
 });
 

@@ -13,6 +13,7 @@ export const ASCENT = 880;
 export const DESCENT = -120;
 
 const SCALE = 64; // Clipperは整数で計算するため拡大する
+const TOLERANCE = 1; // 点を間引くときに許すずれ（マスの1辺を1000とした値）
 
 function dedupe(points: Point[]): Point[] {
   return points.filter((p, i) => i === 0 || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1]);
@@ -32,6 +33,27 @@ function smooth(points: Point[]): Point[] {
     pts = next;
   }
   return pts;
+}
+
+/** 形がほとんど変わらない点を間引く（Ramer-Douglas-Peucker法）。点が多いと輪郭化がとても遅くなるため */
+function simplify(points: Point[]): Point[] {
+  if (points.length < 3) return points;
+  const keep = new Uint8Array(points.length);
+  keep[0] = keep[points.length - 1] = 1;
+  const ranges: [number, number][] = [[0, points.length - 1]];
+  for (let range = ranges.pop(); range; range = ranges.pop()) {
+    const [from, to] = range, [ax, ay] = points[from], dx = points[to][0] - ax, dy = points[to][1] - ay;
+    const len2 = dx * dx + dy * dy;
+    let far = TOLERANCE, at = -1;
+    for (let i = from + 1; i < to; i++) {
+      const px = points[i][0] - ax, py = points[i][1] - ay;
+      const t = len2 ? Math.min(1, Math.max(0, (px * dx + py * dy) / len2)) : 0;
+      const d = Math.hypot(px - t * dx, py - t * dy);
+      if (d > far) { far = d; at = i; }
+    }
+    if (at > 0) { keep[at] = 1; ranges.push([from, at], [at, to]); }
+  }
+  return points.filter((_, i) => keep[i]);
 }
 
 /** 折れ線を、角は角のまま、なめらかな所は2次曲線の制御点にする */
@@ -63,7 +85,7 @@ function toCurve(poly: { X: number; Y: number }[]): Contour {
 export function strokesToContours(strokes: Stroke[], width: number): Contour[] {
   const offset = new ClipperLib.ClipperOffset(2, 0.35 * SCALE);
   for (const stroke of strokes) {
-    const pts = smooth(dedupe(stroke));
+    const pts = simplify(smooth(dedupe(stroke)));
     const path = pts.map(([x, y]) => ({ X: Math.round(x * SCALE), Y: Math.round(y * SCALE) }));
     // 点だけの線（読点や濁点など）は丸い点になる
     if (path.length === 1) path.push({ X: path[0].X + 1, Y: path[0].Y });

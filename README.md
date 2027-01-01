@@ -74,6 +74,8 @@ CloudflareのZero Trustの画面で、Accessの「セルフホスト」アプリ
 
 ### 5. デプロイする
 
+先にCloudflareの管理画面で「Workers & Pages」を一度開いてください。定期実行の登録に必要な `workers.dev` のサブドメインが作られます。
+
 ```sh
 npm run deploy
 ```
@@ -107,14 +109,9 @@ git add site.config.json && git commit -m "Cloudflareの設定" && git push
 2. `/admin` を開き、ログインを求められることを確かめる。ログイン後、その文字の投稿履歴が見える
 3. 翌日0時過ぎに、GitHubのActionsが動いてReleasesにフォントが公開される
 
-## 本番のドメインに切り替える
+## 運用中の注意
 
-1. テストのデータを消す: `npm run reset`（投稿・履歴・リリースがすべて消えます）
-2. `site.config.json` の `domain` を本番のドメインに変える（変更はこの1か所だけ）
-3. Accessのアプリケーションの対象を、本番のドメインに変える
-4. `npm run deploy` を実行し、変更をGitHubにpushする
-
-以前のドメインを指すQRコードは使えなくなります。使い続けるなら、Cloudflareで転送を設定してください。
+このサイトは `toorisugarifont.iodoform.net` で本番稼働しています。**`npm run reset` は実行しないでください。** 投稿・履歴・リリースがすべて消えます。
 
 ## 設定（site.config.json）
 

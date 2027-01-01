@@ -28,7 +28,7 @@ for (const [, file] of css.matchAll(/\/fonts\/files\/([^)'"]+)/g)) cpSync(`${fon
 cpSync(`${font}/LICENSE`, "dist/fonts/LICENSE.txt");
 
 await build({
-  entryPoints: pages.map((p) => `web/${p}.ts`), outdir: "dist", bundle: true, splitting: true, format: "esm",
+  entryPoints: [...pages, "font-worker"].map((p) => `web/${p}.ts`), outdir: "dist", bundle: true, splitting: true, format: "esm",
   chunkNames: "assets/[name]-[hash]", target: "es2022", minify: true, legalComments: "linked",
 });
 
