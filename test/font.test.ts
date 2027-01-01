@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildFont, encodeGlyph, mergeGlyphs, readFont } from "../src/shared/font.ts";
 import { contoursToSvgPath, strokesToContours } from "../src/shared/outline.ts";
+import { CARD, fit, layout, splitChars, wrap } from "../web/tategaki.ts";
 import { type CharacterInfo, type Stroke, validateStrokes } from "../src/shared/types.ts";
 
 const characters: CharacterInfo[] = JSON.parse(readFileSync("data/characters.json", "utf8"));
@@ -40,6 +41,31 @@ describe("フォント", () => {
   it("全文字が埋まっても作れる", () => {
     const font = buildFont(characters.map((c) => glyph(c.codes)), { version: "test" });
     expect(readFont(font.buffer as ArrayBuffer)).toHaveLength(characters.length);
+  });
+});
+
+describe("試し書き", () => {
+  const columns = (text: string, rows: number) => wrap(splitChars(text), rows).map((c) => c.join(""));
+  it("句読点と閉じかっこは行頭に、開きかっこは行末に来ない", () => {
+    expect(columns("あいうえ。お", 4)).toEqual(["あいう", "え。お"]);
+    expect(columns("あいう「え」", 4)).toEqual(["あいう", "「え」"]);
+    expect(columns("。。。。。。", 4)).toEqual(["。。。。", "。。"]);
+  });
+  it("改行したとおりに、中央に置く", () => {
+    const { size, cells } = layout("あい\nうえ")!;
+    expect(cells.map((c) => c.char).join("")).toBe("あいうえ");
+    expect(cells[0].x).toBeGreaterThan(cells[2].x);
+    expect(cells[0].y).toBe(cells[2].y);
+    expect(cells[0].x + size + cells[2].x).toBeCloseTo(CARD.width);
+    expect(cells[0].y + cells[1].y + size).toBeCloseTo(CARD.height);
+  });
+  it("入りきらない分だけを、書き足したところから削る", () => {
+    const { text } = fit("", "あ".repeat(5000));
+    expect(text.length).toBeGreaterThan(300);
+    expect(layout(text + "あ")).toBeNull();
+    const middle = fit(text, text.slice(0, 5) + "い".repeat(9) + text.slice(5));
+    expect(middle).toEqual({ text, caret: 5 });
+    expect(layout("")).toBeTruthy();
   });
 });
 

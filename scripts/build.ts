@@ -14,7 +14,7 @@ writeFileSync("src/generated/characters.ts",
 
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/fonts/files", { recursive: true });
-const pages = ["index", "char", "myfont", "releases", "admin"];
+const pages = ["index", "char", "myfont", "releases", "try", "admin"];
 for (const page of pages) cpSync(`web/${page}.html`, `dist/${page}.html`);
 cpSync("web/style.css", "dist/style.css");
 cpSync("web/_headers", "dist/_headers");

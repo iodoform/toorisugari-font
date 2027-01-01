@@ -4,7 +4,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; color: var(--ink); background: var(--paper); font: 200 1.0625rem/1.8 "Noto Serif JP", serif; overflow-x: clip; }
 main, footer, header nav { width: min(100% - 32px, 720px); margin-inline: auto; }
 header { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); }
-header nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(8px, 2.8vw, 36px); font-size: clamp(.75rem, 3.75vw, 1rem); }
+header nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(8px, 2.5vw, 36px); font-size: clamp(.75rem, 3.1vw, 1rem); }
 header a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 header a:hover, header a[aria-current] { text-decoration: underline; }
 main { padding-block: 32px 48px; }
@@ -51,6 +51,14 @@ button.text { color: var(--quiet); background: none; border: 0; padding: 4px; mi
 .glyphs small { color: var(--quiet); font-size: .875rem; display: block; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 10px 0; }
+
+.try { display: grid; gap: 16px; }
+.try textarea { width: 100%; resize: vertical; line-height: 1.6; }
+.try canvas { width: min(100%, 400px); aspect-ratio: 1181 / 1748; border: 1px solid var(--line); }
+@media (min-width: 640px) {
+  .try { grid-template: auto 1fr / 1fr 1fr; gap: 16px 32px; }
+  .try canvas { grid-area: 1 / 2 / 3; }
+}
 
 dialog { border: 1px solid var(--line); border-radius: 8px; padding: 28px; width: min(100% - 32px, 420px); color: inherit; background: var(--paper); }
 dialog::backdrop { background: rgb(0 0 0 / .35); }

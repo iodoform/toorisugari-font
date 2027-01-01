@@ -99,8 +99,8 @@ export const versionLabel = (version: string) => {
   return `${y}年${m}月${d}日`;
 };
 
-export function saveFile(data: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: "font/ttf" }));
+export function saveFile(data: Uint8Array | Blob, name: string) {
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart], { type: "font/ttf" }));
   el("a", { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
